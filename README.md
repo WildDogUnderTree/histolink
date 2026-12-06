@@ -4,8 +4,8 @@
 
 中国历史知识图谱与问答应用：全朝代时间轴、人物关系图，以及基于图谱 + RAG 混合检索的问答 Agent。
 
-[![Version](https://img.shields.io/badge/version-1.0.8-8a1f1f?style=flat-square)](CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-610%20pytest%20%2B%20265%20vitest-2ea44f?style=flat-square)](backend/tests)
+[![Version](https://img.shields.io/badge/version-1.0.8.2-8a1f1f?style=flat-square)](CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/tests-610%20pytest%20%2B%20271%20vitest-2ea44f?style=flat-square)](backend/tests)
 [![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black?style=flat-square)](frontend)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.11-009688?style=flat-square)](backend)
 [![License: MIT](https://img.shields.io/badge/code-MIT-blue?style=flat-square)](LICENSE)
@@ -14,6 +14,19 @@
 [功能](#功能) · [快速开始](#快速开始) · [技术栈](#技术栈) · [文档](#文档) · [版本规划](#版本规划)
 
 </div>
+
+<p align="center">
+  <img src="docs/images/v1.0.8.2-landing-hero.png" alt="史脉 HistoLink V1.0.8.2 全新官网首页：宣纸米黄 + 深红，首屏提供「立即进入工作台」与「GitHub 源码」双入口" width="100%" />
+  <br />
+  <sub>V1.0.8.2 官网首页（Landing Page）：只做产品展示与卖点，首屏「立即进入工作台」跳转 /console</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/v1.0.8.2-console.png" alt="史脉工作台 /console：聊天问答 / 时间轴 / 人物关系图三卡片入口，左上角查看官网，右上角后端状态" width="64%" />
+  <img src="docs/images/v1.0.8.2-landing-mobile.png" alt="史脉 V1.0.8.2 手机端官网首页" width="17%" />
+  <br />
+  <sub>新的工作台 /console（左）：三卡片进入应用，左上角「查看官网」；手机端官网首屏（右）</sub>
+</p>
 
 <p align="center">
   <img src="docs/images/v1.0.6.3-timeline-layout.png" alt="问答驱动时间轴联动：史令作答，史引在右侧副驾驶分屏展示时间轴" width="49%" />
@@ -25,6 +38,24 @@
 ---
 
 ## 功能
+
+### 官网首页（`/`，V1.0.8.2 重构）
+
+- 由静态设计稿 [frontend/public/showcase.html](frontend/public/showcase.html) 1:1 移植为 React Landing Page：首屏主标语、项目数据看板、三大功能图文、伪对话动画、本地启动指南、联系作者与页脚一应俱全。
+- **只负责产品展示与卖点**：首屏双 CTA 为 **「立即进入工作台」**（纯文字按钮，`router.push('/console')`）与 **「GitHub 源码」**（跳转仓库）；展示页不直接放应用模块入口。
+- 顶部导航只保留官网三项（项目介绍 / 本地启动 / 关于作者）；首屏只保留一个「后端已连接」状态指示（不再重复展示「开源 · 本地优先 · 双 RAG 架构」徽标，也不放「本地启动指南」快捷入口）。
+- **右下角「问史脉」悬浮抽屉**：遮罩 `z-index: 9999`（盖住顶部导航与全部悬浮按钮）、`rgba(0, 0, 0, 0.4)` 半透明黑；点击遮罩或按 Esc 关闭；连续快速点击悬浮球不会误触路由、不会卡死。
+- 动画全部由 `useEffect` 驱动：打字机伪对话、史引关系图展开、首屏数字滚动、滚动入场；`prefers-reduced-motion` 下自动降级为静态终态。
+- 抖音 / 邮箱一键复制、截图灯箱、移动端折叠菜单与完整响应式布局齐备；功能截图统一走 `/images/*.png`，文件缺失时自动退化为占位框。
+- **展示型微交互**：功能标签（862 条事件 / 23 个朝代 / 简阅·细览 等）改为「按住左右拖动可放大、松开回弹」的展示型按钮（不跳转、不可选中复制）；数据看板、页脚技术栈、演示内 chips 同样支持悬浮轻微放大并禁止误选中。
+- 另有**独立静态版官网** [frontend/public/showcase.html](frontend/public/showcase.html)（访问 `/showcase.html`，也可下载后双击打开或部署到 GitHub Pages）：静态页没有前端路由，点击「立即进入工作台」会提示到本地项目 / 在线部署地址使用完整工作台。
+
+### 工作台（`/console`）
+
+- 承接原「三卡片入口」：**聊天问答 → `/ask`**、**时间轴 → `/timeline`**、**人物关系图 → `/graph`** 三个模块卡片。
+- 左上角「← 查看官网」回到 `/` 官网首页；右上角保留后端连通状态；页面底部展示版本号。
+- 应用页面（`/ask`、`/timeline`、`/graph`）顶部统一「← 返回工作台」回到本页。
+- 官网 `/` 与工作台 `/console` 分层：官网只做展示，工作台负责模块分发，应用页面专注具体功能。
 
 ### 时间轴（`/timeline`）
 
@@ -68,7 +99,7 @@
 
 | 维度 | 现状 |
 |---|---|
-| 自动化测试 | 后端 610 条 pytest / 前端 265 条 vitest / 30 条 golden 评测（contract 模式），全部离线可跑 |
+| 自动化测试 | 后端 610 条 pytest / 前端 271 条 vitest / 30 条 golden 评测（contract 模式），全部离线可跑 |
 | 质量门禁 | `scripts/verify.ps1` 12 步串行门禁（tsc → build → 6 层数据 / 契约 `--check` → pytest → vitest → evals → 契约测试），任一失败即非 0 退出；GitHub Actions 同源复刻 |
 | 契约 | 后端 Pydantic 为唯一事实源 → OpenAPI 3.1 / Action / Tool 三份契约 → `openapi-typescript` 生成前端类型；破坏性变更须升 `SCHEMA_VERSION` |
 | 确定性数据 | 内容寻址快照（sha256）+ 事件 / 人物 / 计数锁文件，所有生成脚本支持 `--check` 幂等校验 |
@@ -198,7 +229,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -Only 11,
 
 | 页面 / 接口 | 地址 | 说明 |
 |---|---|---|
-| 首页 | <http://localhost:3000> | 模块入口 + 后端连通状态 |
+| 首页 | <http://localhost:3000> | 官网展示（Landing Page）· 只做产品介绍与卖点 |
+| 工作台 | <http://localhost:3000/console> | 三卡片入口（聊天问答 / 时间轴 / 人物关系图）· 后端连通状态 |
+| 独立静态官网 | <http://localhost:3000/showcase.html> | 单文件静态版 Landing Page（离线 / GitHub Pages 可用） |
 | 时间轴 | <http://localhost:3000/timeline> | 全朝代事件时间轴（简阅 / 细览） |
 | 人物关系图 | <http://localhost:3000/graph> | D3 力导向图谱（21 期 + 7 组） |
 | 智能问答 | <http://localhost:3000/ask> | 史令 / 史引双人格对话工作区 |
@@ -224,7 +257,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -Only 11,
 | 模型 | OpenAI 兼容端点：本机 Ollama（XiaoHong-v1）或云端 ModelScope（Qwen3.5） |
 | 持久化 | SQLite 会话库（`backend/data/sessions.v1.sqlite`）· 内容寻址 JSON 快照 |
 | 契约 | Pydantic → OpenAPI 3.1 / Actions / Tools → `openapi-typescript` 前端类型 |
-| 质量 | pytest 610 · vitest 265 · golden evals 30 · `verify.ps1` 12 步门禁 · GitHub Actions |
+| 质量 | pytest 610 · vitest 271 · golden evals 30 · `verify.ps1` 12 步门禁 · GitHub Actions |
 
 ---
 
@@ -248,11 +281,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -Only 11,
 ```text
 histolink/
 ├─ frontend/                 Next.js 前端（端口 3000）
-│  ├─ app/                   首页 / timeline / graph / ask 四个路由
-│  ├─ components/            PersonGraph2D（D3 力导向）· ScrollableTabs · ViewModeSwitch · agent/
+│  ├─ app/                   官网 `/`（landing.css）+ 工作台 `/console` + timeline / graph / ask 路由
+│  ├─ components/            PersonGraph2D（D3 力导向）· ScrollableTabs · ViewModeSwitch · landing/ · agent/
 │  ├─ data/                  时间轴事件、人物关系、人物主数据、引用索引、锁文件
 │  ├─ lib/                   ActionBus / 深链接 / Agent 客户端 / 生成契约类型
-│  └─ tests/                 vitest 单测（265 条）
+│  └─ tests/                 vitest 单测（271 条）
 ├─ backend/                  FastAPI 后端（端口 8000）
 │  ├─ agent/                 规划器 · Schema · 工具层 · 证据校验 · 文本事实核查
 │  ├─ rag/                   语料切分 · embedding provider 链 · chromadb 存储
@@ -277,7 +310,7 @@ histolink/
 | 文档 | 内容 |
 |---|---|
 | [docs/README.md](docs/README.md) | 文档总索引：设计 / 数据 / 语料 / 归档 |
-| [SPEC.md](SPEC.md) | 产品规格与验收标准（V1.0.8 实现基线） |
+| [SPEC.md](SPEC.md) | 产品规格与验收标准（V1.0.8.2 实现基线） |
 | [CHANGELOG.md](CHANGELOG.md) | 按版本组织的更新日志 |
 | [docs/V1.0.3-Agent-Core设计.md](docs/V1.0.3-Agent-Core设计.md) | Agent Core：数据结构、JSON 协议、工具注册表、证据校验 |
 | [docs/V1.0.5-RAG混合检索设计.md](docs/V1.0.5-RAG混合检索设计.md) | RAG 入库管道、embedding 选型、混合检索与冲突标注 |
@@ -296,13 +329,13 @@ histolink/
 - 数据仅用于非商业的学习、研究与演示；再分发或改编须署名原作者并以相同许可共享。代码许可见 [LICENSE](LICENSE)，数据与第三方内容许可详见 [docs/README.md](docs/README.md) 与各数据表出处。
 - 致谢：[d3](https://d3js.org/) 提供力导向布局能力；[fastembed](https://github.com/qdrant/fastembed) / [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) 提供本地中文向量化；[Ollama](https://ollama.com/) 与 XiaoHong-v1 提供本地推理。
 
-> **已知限制**：桌面优先，移动端保证可浏览；人物关系图为 2D 一度关系视图；时间轴为精选数据而非穷举；内测场景无账号鉴权，请勿公开暴露到公网；RAG 向量库为本地构建产物，需按上文脚本重建。
+> **已知限制**：桌面优先，移动端首页完整响应式、工作台保证可浏览；人物关系图为 2D 一度关系视图；时间轴为精选数据而非穷举；内测场景无账号鉴权，请勿公开暴露到公网；RAG 向量库为本地构建产物，需按上文脚本重建。
 
 ---
 
 ## 版本规划
 
-V1.0 系列已全部完成：从数据基线到可核验的问答，V1.0.7 为开源发版，V1.0.8 为 UI/UX 收尾补丁（修复刷新后联动按钮丢失，新增左下角印章 / 点赞组件与点赞 API）。
+V1.0 系列已全部完成：从数据基线到可核验的问答，V1.0.7 为开源发版，V1.0.8 为 UI/UX 收尾补丁（修复刷新后联动按钮丢失，新增左下角印章 / 点赞组件与点赞 API）；V1.0.8.1 为手机端体验补丁（单栏 + 史引底部抽屉 + 思考计时器）；V1.0.8.2 把静态设计稿落地为正式官网首页，并拆分出 `/console` 工作台，形成「官网展示 → 工作台 → 应用页面」三层路由。
 
 | 版本 | 主题 | 状态 |
 |---|---|---|
@@ -314,7 +347,9 @@ V1.0 系列已全部完成：从数据基线到可核验的问答，V1.0.7 为�
 | **V1.0.5.1 – V1.0.5.4** | 对比任务 · 对话工作区 · 双数据源 · 全自动数据入库 | 已完成 |
 | **V1.0.6 – V1.0.6.3** | 多轮记忆 · 双重事实核查 · 本地 Ollama 流式 · 双图联动 | 已完成 |
 | **V1.0.7** | 开源发版：全量体检、文档重构、版本统一、开源发布准备 | 已完成 |
-| **V1.0.8** | UI/UX 收尾补丁 + 最终整合：刷新恢复联动按钮、左下角「史」印章 / 点赞、点赞 API、Prompt 去推诿、Logo 清理 | 当前版本 |
+| **V1.0.8** | UI/UX 收尾补丁 + 最终整合：刷新恢复联动按钮、左下角「史」印章 / 点赞、点赞 API、Prompt 去推诿、Logo 清理 | 已完成 |
+| **V1.0.8.1** | 移动端适配与思考计时器：单栏聊天 + 史引底部抽屉、输入区 / 悬浮按钮避让、等待首字计时反馈 | 已完成 |
+| **V1.0.8.2** | 官网首页重构 + 路由分层：showcase 静态设计稿落地 React Landing Page、新增 `/console` 工作台、官网 / 工作台 / 应用三层导航隔离、独立静态官网、响应式与图片占位、版本与门禁统一 | 当前版本 |
 
 ### V1.1（规划中）
 
@@ -330,8 +365,8 @@ V1.0 系列保留 2D 版本以控制开发成本与验证效率；正式发布�
 
 <div align="center">
 
-**史脉 HistoLink** · v1.0.8
+**史脉 HistoLink** · v1.0.8.2
 
-<sub>代码 MIT · 数据 CC BY-NC-SA 4.0 · © 2026 WileDogUnderTheTree</sub>
+<sub>代码 MIT · 数据 CC BY-NC-SA 4.0 · © 2026 WildDogUnderTree</sub>
 
 </div>

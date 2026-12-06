@@ -153,7 +153,14 @@ export function SealDock() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [modalOpen, closeModal]);
 
-  /** 点赞：没点过才允许；成功后更新数字、写入防刷标记、播放跳动微动效。 */
+  /**
+   * 点赞（V1.0.8.2 最终合并 · 心形状态语义修正）。
+   *
+   * - 未点赞：灰色**空心**心形 + 中性灰数字，可点击；
+   * - 点击成功后：数字 +1、心形变红色**实心**、按钮 `disabled` 不可再点
+   *   （同时写 `localStorage.has_liked_shimai` 防刷，刷新后仍为已点赞红色态）；
+   * - 接口失败：保持未点赞灰色可点，允许稍后重试（不影响页面其他交互）。
+   */
   const handleLike = useCallback(async () => {
     if (liked || likeBusy) return;
     setLikeBusy(true);
@@ -267,7 +274,8 @@ export function SealDock() {
                     </li>
                   ))}
                 </ul>
-                {/* 点赞按钮（V1.0.8 调整）：从左侧悬浮组移到【关于】Tab 右下角。 */}
+                {/* 点赞按钮（V1.0.8.2 最终合并 · 【关于】Tab 右下角）：
+                      未点赞 = 灰色空心可点；点过 = 红色实心 + disabled 不可再点。 */}
                 <div className={styles.aboutFoot}>
                   <p className={styles.quote}>史脉已合，五千年入卷；愿你每一次追问，皆有出处。</p>
                   <button

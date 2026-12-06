@@ -347,11 +347,11 @@ function GraphPageContent() {
     <main className={styles.page} data-embed={isEmbedded ? "true" : undefined}>
       <div className={styles.shell}>
         <div className={styles.topbar}>
-          <Link className={styles.back} href="/">
-            ← 返回首页
+          <Link className={styles.back} href="/console">
+            ← 返回工作台
           </Link>
           <div className={styles.topbarRight}>
-            <p className={styles.eyebrow}>史脉 HistoLink · V1.0.8</p>
+            <p className={styles.eyebrow}>史脉 HistoLink · V1.0.8.2</p>
             {agentReturn ? (
               <button type="button" className={styles.returnChat} onClick={returnToChat}>
                 <span aria-hidden="true">💬</span> 返回聊天

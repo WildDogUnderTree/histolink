@@ -30,6 +30,14 @@ body {
 }
 
 /*
+ * 官网首页（`/`）的完整样式在 `landing.css` 中，全部选择器收在 `.landing-root`
+ * 命名空间内；本文件只保留工作台页面（/ask、/timeline、/graph）共用的全局基础样式。
+ *
+ * V1.0.8.2 起首页由原本三卡片入口重构为正式 Landing Page，
+ * 旧首页的 `.page / .hero / .entries / .status / .site-footer` 等全局样式已随迁移删除。
+ */
+
+/*
  * /ask 100vh App Shell（V1.0.5.2-layout 补丁）。
  *
  * `/ask` 由页面挂载时给 html / body 加 `askAppShell`，把文档滚动彻底锁死：
@@ -41,186 +49,6 @@ body.askAppShell {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-}
-
-.page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 56px;
-  padding: 96px 24px;
-}
-
-.hero {
-  text-align: center;
-  max-width: 560px;
-}
-
-.eyebrow {
-  margin: 0 0 16px;
-  font-size: 13px;
-  letter-spacing: 0.32em;
-  color: var(--ink-soft);
-}
-
-.hero h1 {
-  margin: 0;
-  font-size: clamp(32px, 5vw, 48px);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.subtitle {
-  margin: 18px 0 0;
-  font-size: 15px;
-  line-height: 1.7;
-  color: var(--ink-soft);
-}
-
-.version {
-  display: inline-block;
-  margin: 22px 0 0;
-  padding: 5px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: #fffdf8;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: var(--ink-soft);
-}
-
-.entries {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  width: min(880px, 100%);
-}
-
-.entry {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 28px 24px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: #fffdf8;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.entry:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
-  box-shadow: 0 10px 24px rgb(138 59 46 / 10%);
-}
-
-.entry:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-/* Agent 问答入口：V1.0.4 正式解封。 */
-.entry-agent {
-  border-color: #c9a79a;
-  background: linear-gradient(145deg, #fffdf8, #fbf2eb);
-}
-
-.entry-agent:hover {
-  border-color: var(--accent);
-  box-shadow: 0 12px 28px rgb(138 59 46 / 14%);
-}
-
-.entry-agent .entry-label {
-  color: var(--accent);
-}
-
-.entry-muted {
-  background: #f2eee5;
-  border-style: dashed;
-  color: var(--ink-soft);
-  cursor: pointer;
-}
-
-.entry-muted:hover,
-.entry-muted:active {
-  transform: none;
-  border-color: var(--line);
-  box-shadow: none;
-}
-
-.entry-muted .entry-label {
-  color: var(--ink-soft);
-}
-
-.entry-tag {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #e6ded0;
-  color: #8a8275;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-}
-
-.entry-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 19px;
-  font-weight: 600;
-}
-
-.entry-hint {
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--ink-soft);
-}
-
-.status {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: #fffdf8;
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ink-soft);
-}
-
-.status-connected .dot {
-  background: var(--ok);
-}
-
-.status-disconnected .dot {
-  background: var(--warn);
-}
-
-.site-footer {
-  position: fixed;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  color: var(--ink-soft);
-  font-size: 11px;
-  letter-spacing: 0.08em;
 }
 
 /*
@@ -237,42 +65,15 @@ body:has(aside[aria-label="史引副驾驶"]) [data-seal-dock] {
   transform: translateY(6px);
 }
 
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 32px;
-  max-width: min(520px, calc(100vw - 48px));
-  padding: 12px 20px;
-  border-radius: 3px;
-  background: var(--ink);
-  color: #fdfbf6;
-  font-size: 13px;
-  line-height: 1.6;
-  opacity: 0;
-  transform: translate(-50%, 12px);
-  pointer-events: none;
-  transition: opacity 180ms ease, transform 180ms ease;
-}
-
-.toast-show {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-@media (max-width: 720px) {
-  .page {
-    gap: 40px;
-    padding: 72px 20px;
-  }
-
-  .entries {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .entry,
-  .toast {
-    transition: none;
+/*
+ * V1.0.8.1 移动端适配补丁：/ask 上输入区固定在页面最底部，而左侧「史」字印章在
+ * 「单栏 / 侧边栏收起」的窄视口（≤1080px）会直接压住输入框与最新气泡 —— 这里把印章
+ * 整体抬到输入区正上方。输入区实际高度由 `/ask` 页面写入 `--ask-composer-dock-height`
+ * （ResizeObserver 实时同步），因此键盘弹出 / 占位文案换行 / 安全区变化时都不会再遮挡。
+ */
+@media (max-width: 1080px) {
+  body.askAppShell [data-seal-dock] {
+    left: 10px;
+    bottom: calc(var(--ask-composer-dock-height, 112px) + 12px);
   }
 }

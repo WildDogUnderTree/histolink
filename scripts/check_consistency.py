@@ -477,7 +477,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print("=" * 72)
-        print("《史脉》RAG 语料 ↔ 知识图谱一致性检查")
+        print("史脉 RAG 语料 <-> 知识图谱一致性检查")
         print("=" * 72)
         print(f"快照版本：{snapshot.get('snapshot_version')}；计数：{snapshot.get('counts')}")
         if result.infos:

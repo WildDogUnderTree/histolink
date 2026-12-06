@@ -13,6 +13,15 @@ export const ASK_SIDEBAR_STORAGE_KEY = "histolink.ask.sidebar.v1";
 /** 窄屏断点：≤1080px 时侧边栏默认收起，展开后以浮层形式覆盖在页面上。 */
 export const ASK_SIDEBAR_NARROW_QUERY = "(max-width: 1080px)";
 
+/**
+ * 移动端断点（V1.0.8.1 移动端适配补丁）：≤768px 走「单栏聊天 + 史引底部抽屉」。
+ *
+ * 与 `ask.module.css` 的 `@media (max-width: 768px)` 保持一致：
+ * - CSS 负责布局形态（分栏 → 单栏、右面板 → 底部抽屉）；
+ * - JS 只用这个断点决定「是否自动展开史引面板 / 占位文案 / 隐藏史引联动栏」。
+ */
+export const ASK_MOBILE_QUERY = "(max-width: 768px)";
+
 export type AskSidebarPreference = "expanded" | "collapsed";
 
 /** localStorage 原始值是否表示「已收起」；无法识别时按展开处理。 */

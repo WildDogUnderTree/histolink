@@ -71,6 +71,14 @@ const allowedDevOrigins = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   /**
+   * 关闭 Next.js 开发模式左下角的 DevTools 指示器（黑色圆形「N」悬浮球）。
+   *
+   * 该指示器只影响 `next dev`（生产构建本来就没有），但它会压住官网 / 工作台的
+   * 左下角印章与页面内容，破坏界面美观，因此在 V1.0.8.2 最终精修中显式关闭。
+   * 类型：`devIndicators?: false | { position?: "top-left" | ... }`。
+   */
+  devIndicators: false,
+  /**
    * 构建产物目录（V1.0.6.3 验证工程化）：默认 `.next`；
    * 本机正在 `next dev` 热更新时，可用 `NEXT_DIST_DIR=.next-build` 跑一次生产构建，
    * 不覆盖开发缓存、也不打断 dev server 的增量编译。

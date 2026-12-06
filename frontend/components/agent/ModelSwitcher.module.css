@@ -186,3 +186,20 @@
     animation: none;
   }
 }
+
+/* V1.0.8.1 移动端适配：输入区上方只保留品牌图标 + 展开箭头，
+   隐藏「XiaoHong-v1」文字，把宽度全部让给输入框；模型名仍在 aria-label / 菜单里可查。 */
+@media (max-width: 768px) {
+  .trigger {
+    gap: 4px;
+    padding: 4px 8px 4px 7px;
+  }
+
+  .name {
+    display: none;
+  }
+
+  .menu {
+    width: min(78vw, 268px);
+  }
+}

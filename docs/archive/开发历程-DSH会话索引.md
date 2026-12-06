@@ -35,7 +35,7 @@
 
 > 说明：工作区 `历史` 对应早期的 `C:\Users\wiledog\Desktop\历史`（V0.1–V0.5 阶段，目录后并入本项目）；
 > `史脉` 为 V0.6–V1.0.5 阶段的主开发目录（`C:\Users\wiledog\Desktop\史脉`）；
-> `histolink` 为 V1.0.5.1 起的仓库目录（`C:\Users\wiledog\Desktop\histolink`，GitHub `WileDogUnderTheTree/histolink`）。
+> `histolink` 为 V1.0.5.1 起的仓库目录（`C:\Users\wiledog\Desktop\histolink`，GitHub `WildDogUnderTree/histolink`）。
 
 > 另排除 2 个辅助会话（环境校验 / UUMit 技能安装等，不属于项目开发）：You are verifying a Wind…、安装 UUMit 技能
 

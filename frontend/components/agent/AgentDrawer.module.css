@@ -12,7 +12,23 @@
 .launcherIcon img { display: block; width: 22px; height: auto; }
 .launcher:focus-visible, .close:focus-visible, .fullChat:focus-visible, .send:focus-visible, .confirmButton:focus-visible, .cancelButton:focus-visible, .citation:focus-visible, .fullChatLink:focus-visible { outline: 2px solid #8b0000; outline-offset: 3px; }
 
-.overlay { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: flex-end; background: rgb(67 46 30 / 18%); backdrop-filter: blur(7px); animation: overlayIn 180ms ease-out both; }
+/**
+ * V1.0.8.2 最终修复（右下角「问史脉」抽屉）：
+ * - 遮罩层级提到 9999，必须盖住官网顶部导航（z-index 100）、噪点层（9998）与各悬浮按钮；
+ * - 遮罩使用需求指定的半透明黑色 `rgba(0,0,0,0.4)`；
+ * - 不再对全屏遮罩使用 `backdrop-filter`（官网首页另有一层全屏 mix-blend-mode 噪点，
+ *   两者叠加在低端机会掉帧、表现为「点了没反应」；纯色遮罩既符合需求也更稳）。
+ */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.4);
+  overscroll-behavior: contain;
+  animation: overlayIn 180ms ease-out both;
+}
 .panel {
   position: relative; width: min(470px, 100vw); height: 100%; display: flex; flex-direction: column; gap: 14px; overflow: hidden;
   padding: 24px 22px 18px; border-left: 1px solid #ded4c5;
@@ -115,10 +131,38 @@
 @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes panelIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes messageIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-@media (max-width: 560px) { .launcher { right: 16px; bottom: 16px; } .panel { width: 100vw; padding: 20px 16px 14px; } .fullChat span:last-child { display: none; } }
-@media (prefers-reduced-motion: reduce) { .launcher, .close, .fullChat, .citation, .send, .fullChatLink, .overlay, .panel, .userTurn, .agentTurn, .pending, .streamCaret { animation: none; transition: none; } .transcript { scroll-behavior: auto; } }
+/* V1.0.8.1 移动端适配：右下角「问史脉」悬浮球缩小并上移，避免压住页面底部内容。 */
+@media (max-width: 768px) {
+  .launcher {
+    right: 12px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+    padding: 9px 13px 9px 10px;
+    font-size: 11.5px;
+    letter-spacing: .06em;
+  }
+
+  .launcherIcon { width: 18px; height: 18px; }
+  .launcherIcon img { width: 18px; }
+}
+
+@media (max-width: 560px) {
+  .panel { width: 100vw; padding: 20px 16px 14px; }
+  .fullChat span:last-child { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .launcher, .close, .fullChat, .citation, .send, .fullChatLink, .overlay, .panel, .userTurn, .agentTurn, .pending, .streamCaret, .thinkingDots i { animation: none; transition: none; } .transcript { scroll-behavior: auto; } }
 
 /* V1.0.6.2 流式直答：逐字输出光标（思考过程由后端过滤，抽屉只渲染最终答案） */
 .streamCaret { display: inline-block; width: 2px; height: 1em; margin-left: 3px; vertical-align: -0.15em; background: #8b0000; animation: streamCaretBlink 900ms steps(1, end) infinite; }
 @keyframes streamCaretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .streamCaret { animation: none; } }
+
+/* V1.0.8.1 思考计时器：三点跳动 + 灰色小字「史令正在查阅史料 (已思考 X 秒)…」。 */
+.thinkingIndicator { display: flex; min-height: 20px; align-items: center; gap: 8px; margin-top: 6px; color: #95887c; }
+.thinkingDots { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px; }
+.thinkingDots i { display: block; width: 5px; height: 5px; border-radius: 50%; background: #b98b7d; animation: drawerThinkingDot 1.2s ease-in-out infinite; }
+.thinkingDots i:nth-child(2) { animation-delay: .18s; }
+.thinkingDots i:nth-child(3) { animation-delay: .36s; }
+.thinkingText { min-width: 0; color: #95887c; font-size: 10.5px; line-height: 1.5; }
+@keyframes drawerThinkingDot { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-3px); opacity: 1; } }

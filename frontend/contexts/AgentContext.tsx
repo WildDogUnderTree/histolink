@@ -101,6 +101,16 @@ export interface AgentSessionValue {
   isRestored: boolean;
   isOpen: boolean;
   isAsking: boolean;
+  /**
+   * 思考计时器（V1.0.8.1）：是否处于「已发送、尚未收到首段正文」的等待期。
+   *
+   * 本地 XiaoHong-v1 首字较慢，`/ask` 在最新 AI 气泡位置展示「史令正在查阅史料
+   * (已思考 X 秒)…」+ 三点跳动动画；收到首个正文 token（或报错 / 结束）即置 false，
+   * 并渲染正式回答。悬浮抽屉复用同一状态。
+   */
+  isThinking: boolean;
+  /** 等待期已累计的整秒数（从点击发送开始每秒 +1）。 */
+  thinkingSeconds: number;
   /** 最近一次成功回答（便捷访问；完整历史在 transcript）。 */
   lastAnswer: AgentAnswerView | null;
   /**
@@ -279,6 +289,10 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
   const [isRestored, setIsRestored] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
+  // V1.0.8.1 思考计时器：等待首字期间每秒 +1，首个正文 / 报错 / 结束后立刻停止。
+  const [isThinking, setIsThinking] = useState(false);
+  const [thinkingSeconds, setThinkingSeconds] = useState(0);
+  const thinkingTimerRef = useRef<number | null>(null);
   // V1.0.6.2：深度思考状态（开关 / 是否流式中 / 正在输出的轮次 id）。
   const [thinkingEnabled, setThinkingEnabledState] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -595,6 +609,40 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
     setTranscript((previous) => [...previous, turn]);
   }, []);
 
+  /**
+   * 思考计时器（V1.0.8.1 移动端适配与思考计时器补丁）。
+   *
+   * 生命周期：用户点击发送 → `startThinkingTimer()`；收到首个正文 token / 请求报错 /
+   * 流结束 → `stopThinkingTimer()`。始终先清旧 interval 再开新的，避免快速重发时叠加。
+   */
+  const stopThinkingTimer = useCallback(() => {
+    if (thinkingTimerRef.current !== null) {
+      window.clearInterval(thinkingTimerRef.current);
+      thinkingTimerRef.current = null;
+    }
+    setIsThinking(false);
+  }, []);
+
+  const startThinkingTimer = useCallback(() => {
+    stopThinkingTimer();
+    setThinkingSeconds(0);
+    setIsThinking(true);
+    thinkingTimerRef.current = window.setInterval(() => {
+      setThinkingSeconds((seconds) => seconds + 1);
+    }, 1000);
+  }, [stopThinkingTimer]);
+
+  // Provider 卸载（整页离开）时清掉定时器，避免后台空转。
+  useEffect(
+    () => () => {
+      if (thinkingTimerRef.current !== null) {
+        window.clearInterval(thinkingTimerRef.current);
+        thinkingTimerRef.current = null;
+      }
+    },
+    [],
+  );
+
   const dispatchAnswerActions = useCallback(
     async (actions: readonly UIAction[], scope: string) => {
       if (actions.length === 0) return;
@@ -843,6 +891,8 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
         try {
           done = await postChatStream(request, {
             onDelta: (_delta, full) => {
+              // 首个正文 token 到达 = 模型已开始正式回答，隐藏思考计时器。
+              if (full.length > 0) stopThinkingTimer();
               pending = full;
               schedule();
             },
@@ -862,6 +912,7 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
             { ...request, model_id: undefined },
             {
               onDelta: (_delta, full) => {
+                if (full.length > 0) stopThinkingTimer();
                 pending = full;
                 schedule();
               },
@@ -925,11 +976,20 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
           ),
         );
       } finally {
+        // 无论成功 / 报错 / 中断，提示都必须立刻消失并渲染正式气泡。
+        stopThinkingTimer();
         setIsStreaming(false);
         setStreamingTurnId(null);
       }
     },
-    [appendTurn, currentSurface, dispatchAnswerActions, refreshConversations, repository],
+    [
+      appendTurn,
+      currentSurface,
+      dispatchAnswerActions,
+      refreshConversations,
+      repository,
+      stopThinkingTimer,
+    ],
   );
 
   const ask = useCallback(
@@ -953,6 +1013,8 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
         modelsFromFallback,
       );
       appendTurn({ id: `${requestId}-user`, role: "user", content: trimmed });
+      // V1.0.8.1：点击发送即开始「思考计时」，等待首个正文 token。
+      startThinkingTimer();
 
       try {
         const sessionId =
@@ -975,6 +1037,8 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
       } finally {
         inFlightRef.current = false;
         setIsAsking(false);
+        // 双保险：异常路径也不能把「思考中」留在界面上。
+        stopThinkingTimer();
       }
     },
     [
@@ -985,6 +1049,8 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
       resolveRequestModelId,
       runStreamingAsk,
       selectedModelId,
+      startThinkingTimer,
+      stopThinkingTimer,
     ],
   );
 
@@ -1018,6 +1084,8 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
       isRestored,
       isOpen,
       isAsking,
+      isThinking,
+      thinkingSeconds,
       thinkingEnabled,
       setThinkingEnabled,
       isStreaming,
@@ -1055,6 +1123,8 @@ export function AgentProvider({ children }: Readonly<{ children: React.ReactNode
       isRestored,
       isOpen,
       isAsking,
+      isThinking,
+      thinkingSeconds,
       thinkingEnabled,
       setThinkingEnabled,
       isStreaming,

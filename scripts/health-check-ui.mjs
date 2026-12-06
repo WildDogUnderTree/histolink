@@ -437,7 +437,7 @@ async function main() {
     })()`);
     log("00c-seal-contact", sealContact);
     assert("切换到【联系】Tab", sealContact.activeTab === "contact" && sealContact.aboutPanelGone === false, JSON.stringify({ activeTab: sealContact.activeTab, aboutPanelGone: sealContact.aboutPanelGone }));
-    assert("联系 Tab 保留抖音 / GitHub / 邮箱三行", sealContact.rows.length === 3 && sealContact.rows[0].includes("抖音") && sealContact.rows[0].includes("树下飞野狗") && sealContact.rows[1].includes("WileDogUnderTheTree") && sealContact.rows[2].includes("2399324139@qq.com"), JSON.stringify(sealContact.rows));
+    assert("联系 Tab 保留抖音 / GitHub / 邮箱三行", sealContact.rows.length === 3 && sealContact.rows[0].includes("抖音") && sealContact.rows[0].includes("树下飞野狗") && sealContact.rows[1].includes("WildDogUnderTree") && sealContact.rows[2].includes("2399324139@qq.com"), JSON.stringify(sealContact.rows));
     assert("每行联系方式都带复制按钮", sealContact.copyButtons.length === 3 && sealContact.copyButtons.every((text) => text.includes("复制")), JSON.stringify(sealContact.copyButtons));
     await shoot("00c-seal-contact");
 

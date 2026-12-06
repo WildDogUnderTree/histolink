@@ -18,6 +18,7 @@ import {
 } from "@/lib/agent-client";
 import { resolveAnswerGuideTargets } from "@/lib/agent-guide";
 import { graphHref, timelineHref } from "@/lib/routes";
+import { thinkingLabel } from "@/lib/thinking-timer";
 
 import styles from "./AgentDrawer.module.css";
 
@@ -89,12 +90,14 @@ function ActionPrompt({
 export function AgentDrawer() {
   const { isOpen, openDrawer, closeDrawer, transcript, isAsking, pendingActions, ask, cancelAction,
     models, defaultModelId, selectedModelId, selectModel, modelsReady, modelsFromFallback,
-    thinkingEnabled, streamingTurnId } = useAgentSession();
+    thinkingEnabled, streamingTurnId, isThinking, thinkingSeconds } = useAgentSession();
   const router = useRouter();
   const pathname = usePathname();
   const [draft, setDraft] = useState("");
   const [isEmbedded, setIsEmbedded] = useState(false);
   const transcriptRef = useRef<HTMLOListElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
   const latestAssistantId = [...transcript].reverse().find((turn) => turn.role === "assistant")?.id;
   const latestActionTurnId = [...transcript].reverse().find((turn) => turn.role === "assistant" && Boolean(turn.answer?.uiActions.length))?.id;
   const actionAnchorId = latestActionTurnId ?? latestAssistantId;
@@ -103,13 +106,29 @@ export function AgentDrawer() {
     setIsEmbedded(window.self !== window.top);
   }, []);
 
+  /**
+   * V1.0.8.2 最终修复：抽屉打开期间的 Esc 关闭 + 焦点管理。
+   *
+   * - 用**捕获阶段**监听 `keydown`，即便焦点在输入框里按 Esc 也能第一时间关闭；
+   * - 打开时把焦点移到关闭按钮、关闭时归还给触发按钮，避免焦点滞留在遮罩后面
+   *   （焦点滞留会让后续点击/按键像是「没反应」）；
+   * - 事件 `stopPropagation` 只拦下本次 Esc，不影响遮罩自身的点击关闭逻辑。
+   */
   useEffect(() => {
     if (!isOpen) return;
+    lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.stopPropagation(); event.preventDefault(); closeDrawer(); }
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      event.preventDefault();
+      closeDrawer();
     };
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      lastFocusedRef.current?.focus({ preventScroll: true });
+    };
   }, [isOpen, closeDrawer]);
 
   useEffect(() => {
@@ -144,12 +163,33 @@ export function AgentDrawer() {
   // /ask 是完整对话页：页内已有「悬浮问答」入口，隐藏全局悬浮球，避免压住右侧史引副驾驶面板。
   const hideLauncher = pathname === "/ask";
 
+  /**
+   * 悬浮球只负责开关抽屉：`preventDefault` / `stopPropagation` 防止点击冒泡到底层页面，
+   * 确保点悬浮球本身不会触发任何路由跳转（只有抽屉内部的按钮才会跳转）。
+   */
+  const handleLauncherClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (isOpen) closeDrawer();
+    else openDrawer();
+  };
+
+  /**
+   * 遮罩点击关闭：只认「点到遮罩本身」的点击（target === currentTarget）。
+   * 抽屉内部的点击由 panel 上的 stopPropagation 拦截，不会误触发关闭；
+   * 遮罩不会给任何子元素留 onClick，因此不存在关闭被其他事件拦截的问题。
+   */
+  const handleOverlayClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    closeDrawer();
+  };
+
   if (isEmbedded) return null;
 
   return (
     <>
       {hideLauncher ? null : (
-        <button type="button" className={styles.launcher} aria-label={isOpen ? "关闭史脉问答抽屉" : "打开史脉问答抽屉"} aria-expanded={isOpen} aria-haspopup="dialog" onClick={isOpen ? closeDrawer : openDrawer}>
+        <button type="button" className={styles.launcher} aria-label={isOpen ? "关闭史脉问答抽屉" : "打开史脉问答抽屉"} aria-expanded={isOpen} aria-haspopup="dialog" onClick={handleLauncherClick}>
           <span className={styles.launcherIcon} aria-hidden="true">
             <Image src="/brand/shimai-mark.png" alt="" width={135} height={108} sizes="22px" />
           </span><span>{isOpen ? "收起问答" : "问史脉"}</span>
@@ -157,7 +197,7 @@ export function AgentDrawer() {
       )}
 
       {isOpen ? (
-        <div className={styles.overlay} role="presentation" onClick={closeDrawer}>
+        <div className={styles.overlay} role="presentation" onClick={handleOverlayClick}>
           <section className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="shimai-agent-title" aria-describedby="shimai-agent-note" onClick={(event) => event.stopPropagation()}>
             <header className={styles.header}>
               <div className={styles.brand}>
@@ -168,11 +208,11 @@ export function AgentDrawer() {
                 <button type="button" className={styles.fullChat} onClick={openFullChat} aria-label="打开完整对话页面">
                   <span aria-hidden="true">↗</span><span>完整对话</span>
                 </button>
-                <button type="button" className={styles.close} onClick={closeDrawer} aria-label="关闭抽屉"><span aria-hidden="true">×</span></button>
+                <button type="button" className={styles.close} onClick={closeDrawer} aria-label="关闭抽屉" ref={closeButtonRef}><span aria-hidden="true">×</span></button>
               </div>
             </header>
 
-            <div className={styles.statusLine}><span className={styles.statusDot} aria-hidden="true" /><span>史脉数据已连接</span><span className={styles.statusVersion}>{thinkingEnabled ? "V1.0.8 · 深度思考" : "V1.0.8"}</span></div>
+            <div className={styles.statusLine}><span className={styles.statusDot} aria-hidden="true" /><span>史脉数据已连接</span><span className={styles.statusVersion}>{thinkingEnabled ? "V1.0.8.2 · 深度思考" : "V1.0.8.2"}</span></div>
 
             <ol className={styles.transcript} aria-live="polite" aria-busy={isAsking} ref={transcriptRef}>
               {transcript.map((turn) => {
@@ -184,6 +224,13 @@ export function AgentDrawer() {
                   <li key={turn.id} className={turn.role === "user" ? styles.userTurn : styles.agentTurn} data-error={turn.isError === true ? "true" : undefined} data-streaming={turn.id === streamingTurnId ? "true" : undefined}>
                     {turn.role === "user" ? <span className={styles.role}>你</span> : <Persona guide={Boolean(turn.answer?.uiActions.length || (pendingActions.length > 0 && turn.id === actionAnchorId))} />}
                     <div className={styles.content}>{turn.role === "assistant" ? <MarkdownMessage content={turn.content} /> : turn.content}{turn.id === streamingTurnId ? <span className={styles.streamCaret} aria-hidden="true" /> : null}</div>
+                    {/* V1.0.8.1 思考计时器：与 /ask 共用同一份状态，抽屉内同步反馈。 */}
+                    {turn.id === streamingTurnId && isThinking ? (
+                      <div className={styles.thinkingIndicator} data-thinking-indicator role="status" aria-live="polite">
+                        <span className={styles.thinkingDots} aria-hidden="true"><i /><i /><i /></span>
+                        <span className={styles.thinkingText}>{thinkingLabel(thinkingSeconds)}</span>
+                      </div>
+                    ) : null}
                     {turnTargets && turnTargets.targets.length > 0 ? <GuideActionButtons compact targets={turnTargets.targets} onOpen={(target) => openGuideInFullChat(target.surface)} /> : null}
                     {turn.role === "assistant" && turn.answer ? <CitationCards citations={turn.answer.citations} onNavigate={closeDrawer} /> : null}
                     {turn.role === "assistant" && turn.answer && shouldShowModelFallbackHint(turn.answer.modelUsed, turn.answer.modelRequested) ? <p className={styles.modelFallbackHint}>{MODEL_FALLBACK_HINT}</p> : null}

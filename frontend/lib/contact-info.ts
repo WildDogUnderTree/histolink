@@ -14,7 +14,7 @@ export interface ContactEntry {
 /** 官方联系方式（抖音 / GitHub / 邮箱）。 */
 export const CONTACTS: readonly ContactEntry[] = [
   { id: "douyin", label: "抖音", value: "树下飞野狗" },
-  { id: "github", label: "GitHub", value: "WileDogUnderTheTree" },
+  { id: "github", label: "GitHub", value: "WildDogUnderTree" },
   { id: "email", label: "邮箱", value: "2399324139@qq.com" },
 ];
 

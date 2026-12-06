@@ -561,11 +561,11 @@ function TimelinePageContent() {
             下方「事件详情」自然高度、最高 40%，超长时在卡片区域内独立滚动。 */}
         <div className={styles.stage} data-timeline-region="top">
         <div className={styles.topbar}>
-          <Link className={styles.back} href="/">
-            ← 返回首页
+          <Link className={styles.back} href="/console">
+            ← 返回工作台
           </Link>
           <div className={styles.topbarRight}>
-            <p className={styles.eyebrow}>中国历史探索 · 时间轴 · V1.0.8</p>
+            <p className={styles.eyebrow}>中国历史探索 · 时间轴 · V1.0.8.2</p>
             {agentReturn ? (
               <button type="button" className={styles.returnChat} onClick={returnToChat}>
                 <span aria-hidden="true">💬</span> 返回聊天

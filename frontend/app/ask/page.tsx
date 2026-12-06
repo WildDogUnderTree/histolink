@@ -19,6 +19,7 @@ import {
 import { resolveAnswerGuideTargets } from "@/lib/agent-guide";
 import type { AgentGuideTarget, AgentGuideTargets } from "@/lib/agent-guide";
 import {
+  ASK_MOBILE_QUERY,
   ASK_SIDEBAR_NARROW_QUERY,
   ASK_SIDEBAR_STORAGE_KEY,
   askSidebarPreferenceToStored,
@@ -26,6 +27,7 @@ import {
   type AskSidebarPreference,
 } from "@/lib/ask-layout";
 import { graphHref, surfaceLinksFromHref, timelineHref } from "@/lib/routes";
+import { thinkingLabel } from "@/lib/thinking-timer";
 
 import styles from "./ask.module.css";
 
@@ -101,6 +103,30 @@ function Persona({ guide }: { guide: boolean }) {
   return <span className={`${styles.persona} ${guide ? styles.guidePersona : ""}`}><span className={styles.personaIcon} aria-hidden="true">{guide ? "引" : "令"}</span>{guide ? "史引" : "史令"}</span>;
 }
 
+/**
+ * 思考计时器（V1.0.8.1 移动端适配与思考计时器补丁）。
+ *
+ * 等待本地模型首个正文 token 期间，在最新 AI 气泡位置展示三点跳动动画 +
+ * 灰色小字「史令正在查阅史料 (已思考 X 秒)…」；收到正文 / 报错后由上下文立即隐藏。
+ */
+function ThinkingIndicator({ seconds }: { seconds: number }) {
+  return (
+    <div
+      className={styles.thinkingIndicator}
+      data-thinking-indicator
+      role="status"
+      aria-live="polite"
+    >
+      <span className={styles.thinkingDots} aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className={styles.thinkingText}>{thinkingLabel(seconds)}</span>
+    </div>
+  );
+}
+
 type CopilotSurface = AgentGuideTarget["surface"];
 
 /** 副驾驶面板状态（V1.0.6.3）：同时携带时间轴 / 人物图目标，`active` 决定当前 iframe。 */
@@ -122,11 +148,13 @@ function guideTargetFromHref(href: string, title: string): AgentGuideTarget {
 }
 
 /**
- * 史引副驾驶面板（V1.0.6.3 · 双视图）。
+ * 史引副驾驶面板（V1.0.6.3 · 双视图；V1.0.8.1 移动端改为底部抽屉）。
  *
  * - 头部保留「展开完整时间轴 / 展开完整人物图 / 返回聊天」；
  * - 同时存在时间轴与人物图联动目标时，头部多一组视图切换（气泡按钮点击也会切到这里）；
- * - iframe 区域 `flex:1 + min-height:0` 填满面板高度，面板本身不再随页面滚动。
+ * - iframe 区域 `flex:1 + min-height:0` 填满面板高度，面板本身不再随页面滚动；
+ * - **移动端（≤768px）**：面板从底部滑出（Bottom Sheet），带拖拽把手与显眼「关闭」按钮，
+ *   支持下滑收起 / 点击遮罩关闭 / Esc 关闭；对话区保持 100% 宽，不再被并排挤压。
  */
 function CopilotPanel({
   state,
@@ -142,50 +170,113 @@ function CopilotPanel({
     state.targets.find((target) => target.surface === state.active) ?? state.targets[0];
   const links = surfaceLinksFromHref(activeTarget.href);
   const availableSurfaces = new Set(state.targets.map((target) => target.surface));
+
+  // 移动端下滑收起：位移只写 CSS 变量，桌面端样式不消费该变量。
+  const [dragOffset, setDragOffset] = useState(0);
+  const dragStartY = useRef<number | null>(null);
+  const beginDrag = (event: React.TouchEvent<HTMLElement>) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    dragStartY.current = event.touches[0]?.clientY ?? null;
+  };
+  const moveDrag = (event: React.TouchEvent<HTMLElement>) => {
+    if (dragStartY.current === null) return;
+    const delta = (event.touches[0]?.clientY ?? dragStartY.current) - dragStartY.current;
+    setDragOffset(Math.max(0, Math.min(delta, 260)));
+  };
+  const endDrag = () => {
+    if (dragStartY.current === null) return;
+    const shouldClose = dragOffset > 96;
+    dragStartY.current = null;
+    setDragOffset(0);
+    if (shouldClose) onClose();
+  };
+
+  // Esc 关闭（桌面 / 移动端一致）。
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
-    <aside className={styles.copilotPanel} role="dialog" aria-label="史引副驾驶" data-copilot-surface={state.active}>
-      <header className={styles.copilotHeader}>
-        <div className={styles.copilotTitle}><span className={styles.copilotKicker}>史引 · 副驾驶</span><h2>{activeTarget.title}</h2></div>
-        <div className={styles.copilotActions}>
-          {state.targets.length > 1 ? (
-            <div className={styles.copilotViewSwitch} role="tablist" aria-label="切换史引视图">
-              {COPILOT_TABS.filter((tab) => availableSurfaces.has(tab.surface)).map((tab) => (
-                <button
-                  key={tab.surface}
-                  type="button"
-                  role="tab"
-                  aria-selected={state.active === tab.surface}
-                  className={styles.copilotViewTab}
-                  data-active={state.active === tab.surface ? "true" : undefined}
-                  data-surface={tab.surface}
-                  onClick={() => onSwitch(tab.surface)}
-                >
-                  <span>{tab.label}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
+    <>
+      {/* 移动端抽屉遮罩：点击关闭；桌面端由 CSS 隐藏。 */}
+      <button
+        type="button"
+        className={styles.copilotBackdrop}
+        aria-label="关闭史引副驾驶"
+        data-copilot-backdrop
+        onClick={onClose}
+      />
+      <aside
+        className={styles.copilotPanel}
+        role="dialog"
+        aria-label="史引副驾驶"
+        data-copilot-surface={state.active}
+        data-dragging={dragOffset > 0 ? "true" : undefined}
+        style={{ "--copilot-drag-y": `${dragOffset}px` } as React.CSSProperties}
+      >
+        <header
+          className={styles.copilotHeader}
+          onTouchStart={beginDrag}
+          onTouchMove={moveDrag}
+          onTouchEnd={endDrag}
+          onTouchCancel={endDrag}
+        >
+          <span className={styles.copilotHandle} aria-hidden="true" />
+          <div className={styles.copilotTitle}><span className={styles.copilotKicker}>史引 · 副驾驶</span><h2>{activeTarget.title}</h2></div>
+          <div className={styles.copilotActions}>
+            {state.targets.length > 1 ? (
+              <div className={styles.copilotViewSwitch} role="tablist" aria-label="切换史引视图">
+                {COPILOT_TABS.filter((tab) => availableSurfaces.has(tab.surface)).map((tab) => (
+                  <button
+                    key={tab.surface}
+                    type="button"
+                    role="tab"
+                    aria-selected={state.active === tab.surface}
+                    className={styles.copilotViewTab}
+                    data-active={state.active === tab.surface ? "true" : undefined}
+                    data-surface={tab.surface}
+                    onClick={() => onSwitch(tab.surface)}
+                  >
+                    <span>{tab.label}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <button
+              type="button"
+              className={styles.copilotExternal}
+              data-active={links.focus === state.active ? "true" : undefined}
+              onClick={() => router.push(links.focus === "timeline" ? links.timeline : links.graph)}
+              title={state.active === "timeline" ? "带当前焦点事件打开完整时间轴" : "带当前焦点人物打开完整人物图"}
+            >
+              完整{activeTarget.title}<span aria-hidden="true">↗</span>
+            </button>
+          </div>
           <button
             type="button"
-            className={styles.copilotExternal}
-            data-active={links.focus === state.active ? "true" : undefined}
-            onClick={() => router.push(links.focus === "timeline" ? links.timeline : links.graph)}
-            title={state.active === "timeline" ? "带当前焦点事件打开完整时间轴" : "带当前焦点人物打开完整人物图"}
+            className={styles.closeCopilot}
+            onClick={onClose}
+            title="关闭副驾驶，返回聊天"
+            aria-label="关闭副驾驶，返回聊天"
           >
-            完整{activeTarget.title}<span aria-hidden="true">↗</span>
+            <span aria-hidden="true">×</span>
+            <span className={styles.closeCopilotText}>关闭</span>
           </button>
-          <button type="button" className={styles.closeCopilot} onClick={onClose} title="关闭副驾驶，返回聊天" aria-label="关闭副驾驶，返回聊天">×</button>
+        </header>
+        <div className={styles.copilotFrameWrap}>
+          <iframe
+            key={activeTarget.href}
+            className={styles.copilotFrame}
+            title={`史引 · ${activeTarget.title}`}
+            src={activeTarget.href}
+          />
         </div>
-      </header>
-      <div className={styles.copilotFrameWrap}>
-        <iframe
-          key={activeTarget.href}
-          className={styles.copilotFrame}
-          title={`史引 · ${activeTarget.title}`}
-          src={activeTarget.href}
-        />
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }
 
@@ -214,7 +305,7 @@ function ComparisonAnalysisBlock({ text }: { text: string }) {
   );
 }
 
-function Message({ turn, guide, streaming, pendingLabel, onOpenReference, onOpenGuide }: { turn: AgentTurn; guide: boolean; streaming?: boolean; pendingLabel?: string | null; onOpenReference: (href: string) => void; onOpenGuide: (targets: readonly AgentGuideTarget[], surface: CopilotSurface) => void }) {
+function Message({ turn, guide, streaming, pendingLabel, thinkingSeconds, onOpenReference, onOpenGuide }: { turn: AgentTurn; guide: boolean; streaming?: boolean; pendingLabel?: string | null; thinkingSeconds?: number | null; onOpenReference: (href: string) => void; onOpenGuide: (targets: readonly AgentGuideTarget[], surface: CopilotSurface) => void }) {
   const streamed = turn.answer?.streamed === true;
   const answerStatus = turn.answer
     ? streamed
@@ -231,7 +322,8 @@ function Message({ turn, guide, streaming, pendingLabel, onOpenReference, onOpen
   return (
     <li className={`${turn.role === "user" ? styles.userTurn : styles.agentTurn} ${streaming ? styles.streamingTurn : ""}`} data-error={turn.isError === true ? "true" : undefined} data-streaming={streaming ? "true" : undefined}>
       <div className={styles.messageMeta}>{turn.role === "user" ? <span>你</span> : <Persona guide={guide} />}<span>{metaLabel}</span></div>
-      <div className={styles.messageText}>{turn.role === "assistant" ? <MarkdownMessage content={turn.content} /> : turn.content}{streaming ? <span className={styles.streamCaret} aria-hidden="true" /> : null}</div>
+      <div className={styles.messageText}>{turn.role === "assistant" ? <MarkdownMessage content={turn.content} /> : turn.content}{streaming && thinkingSeconds == null ? <span className={styles.streamCaret} aria-hidden="true" /> : null}</div>
+      {turn.role === "assistant" && typeof thinkingSeconds === "number" ? <ThinkingIndicator seconds={thinkingSeconds} /> : null}
       {turn.role === "assistant" && turn.answer ? <div className={styles.answerMeta} data-mode={streamed ? "streamed" : turn.answer.mode}>
         <span className={styles.statusBadge}>{answerStatus}</span>
         <span>{streamed ? (turn.answer.uiActions.length > 0 ? "史引已联动 · 可展开右侧面板" : "模型直答 · 未检索图谱") : turn.answer.citations.length > 0 ? `${turn.answer.citations.length} 条可核验来源` : "证据待补充"}</span>
@@ -265,6 +357,8 @@ function AskWorkspace() {
   const { transcript, isRestored, isAsking, pendingActions, ask, cancelAction, openDrawer, guide, guideTargets,
     models, defaultModelId, selectedModelId, selectModel, modelsReady, modelsFromFallback,
     thinkingEnabled, setThinkingEnabled, streamingTurnId,
+    /** V1.0.8.1 思考计时器：等待首字期间显示「史令正在查阅史料 (已思考 X 秒)…」。 */
+    isThinking, thinkingSeconds,
     conversationGroups, activeConversationId, conversationsLoading, isCurrentConversationEmpty,
     newConversation, loadConversation, renameConversation, deleteConversation,
     pinConversation } = useAgentSession();
@@ -372,6 +466,51 @@ function AskWorkspace() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isNarrowViewport, sidebarVisible, setSidebarCollapsed]);
 
+  /**
+   * 移动端视口标记（V1.0.8.1）。
+   *
+   * CSS 负责单栏 / 底部抽屉的布局形态；JS 只用这个标记做三件事：
+   * 1. 移动端不再「收到回答就自动弹史引面板」，改为用户点气泡下方按钮再滑出抽屉；
+   * 2. 隐藏右侧「史引 · 副驾驶」联动栏（移动端该栏会与聊天列并排，把对话挤成窄条）；
+   * 3. 输入框占位文案改用短句，避免手机上一行放不下。
+   */
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia(ASK_MOBILE_QUERY);
+    setIsMobileViewport(media.matches);
+    const onMediaChange = (event: MediaQueryListEvent) => setIsMobileViewport(event.matches);
+    media.addEventListener("change", onMediaChange);
+    return () => media.removeEventListener("change", onMediaChange);
+  }, []);
+
+  /**
+   * 移动端「史」字印章避让（V1.0.8.1）。
+   *
+   * 印章是全局 fixed 悬浮组，/ask 手机上原本会压住输入框和帮助文案。
+   * 这里把输入区实际高度写进 CSS 变量，`globals.css` 据此把印章抬到输入区正上方；
+   * 输入区高度随占位文案 / 换行变化时由 ResizeObserver 实时同步。
+   */
+  const composerDockRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = composerDockRef.current;
+    if (!node) return;
+    const root = document.documentElement;
+    const sync = () => {
+      root.style.setProperty(
+        "--ask-composer-dock-height",
+        `${Math.round(node.getBoundingClientRect().height)}px`,
+      );
+    };
+    sync();
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
+    observer?.observe(node);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty("--ask-composer-dock-height");
+    };
+  }, []);
+
   useEffect(() => setDraft(question), [question]);
 
   /**
@@ -453,7 +592,11 @@ function AskWorkspace() {
    * 动作顺序里的主目标（问题焦点），用户可点气泡按钮或面板 tab 切换。
    *
    * 恢复旧会话（刷新 / 从完整时间轴返回）时不自动弹旧面板，保证落点仍是对话列表；
-   * 但新回答（turnId 变化）**无论如何都会展开**，不再受「内联文字渲染」影响。
+   * 但新回答（turnId 变化）**无论如何都会展开**，不再受内联文字渲染影响。
+   *
+   * **V1.0.8.1 移动端例外**：手机上回答直接铺满单栏阅读，不自动弹出底部抽屉
+   * （否则刚出的回答会被抽屉盖住）；用户点气泡下方「查看人物图谱 / 查看时间轴」
+   * 时才从底部滑出，桌面端行为保持不变。
    */
   useEffect(() => {
     if (!isRestored) return;
@@ -468,8 +611,9 @@ function AskWorkspace() {
     }
     if (lastAutoOpenedTurn.current === activeGuideTargets.turnId) return;
     lastAutoOpenedTurn.current = activeGuideTargets.turnId;
+    if (isMobileViewport) return;
     openGuide(activeGuideTargets.targets, activeGuideTargets.primary.surface);
-  }, [activeGuideTargets, isRestored, openGuide]);
+  }, [activeGuideTargets, isMobileViewport, isRestored, openGuide]);
 
   /** 从悬浮抽屉跳转进来（`?panel=<surface>`）：自动展示用户点击的那个视图。 */
   useEffect(() => {
@@ -490,6 +634,9 @@ function AskWorkspace() {
     const guideTarget = guideTargetFromHref(href, target);
     setCopilot({ targets: [guideTarget], active: guideTarget.surface });
   };
+
+  /** 关闭史引面板（移动端底部抽屉 / 桌面右侧分屏共用）。 */
+  const closeCopilot = useCallback(() => setCopilot(null), []);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -560,12 +707,12 @@ function AskWorkspace() {
                 <span>历史对话</span>
               </button>
             ) : null}
-            <Link className={styles.brand} href="/" aria-label="返回史脉首页">
+            <Link className={styles.brand} href="/" aria-label="返回史脉官网首页">
               <BrandMark className={styles.brandMark} size={40} />
               <span className={styles.brandText}><small>SHIMAI · CONSOLE</small><strong>史脉问答</strong></span>
             </Link>
           </div>
-          <nav className={styles.nav} aria-label="主要导航"><Link href="/timeline">时间轴</Link><Link href="/graph">人物图谱</Link><button type="button" onClick={openDrawer}>悬浮问答</button><Link href="/">返回首页</Link></nav>
+          <nav className={styles.nav} aria-label="主要导航"><Link href="/timeline">时间轴</Link><Link href="/graph">人物图谱</Link><button type="button" onClick={openDrawer}>悬浮问答</button><Link href="/console">← 返回工作台</Link></nav>
         </header>
 
         {/* 推荐问题：单跳简单事实，浅米色渐变胶囊，一行排布，不再占用大块垂直空间。 */}
@@ -583,7 +730,7 @@ function AskWorkspace() {
           <section className={styles.chatCard} aria-labelledby="conversation-title">
             <div className={styles.chatHeader}>
               <div>
-                <span className={styles.workspaceKicker}>CONVERSATION WORKSPACE · V1.0.8</span>
+                <span className={styles.workspaceKicker}>CONVERSATION WORKSPACE · V1.0.8.2</span>
                 <h2 id="conversation-title">你的历史对话</h2>
               </div>
               <div className={styles.chatHeaderMeta}>
@@ -607,13 +754,16 @@ function AskWorkspace() {
                     node.scrollTop + node.clientHeight >= node.scrollHeight - 24;
                 }}
               >
-                {transcript.map((turn) => <Message key={turn.id} turn={turn} guide={Boolean(turn.answer?.uiActions.length) || turn.id === activeGuide?.turnId} streaming={turn.id === streamingTurnId} pendingLabel={turn.id === streamingTurnId ? pendingLabel : null} onOpenReference={(href) => openCopilot(href, "史料关联事件")} onOpenGuide={openGuide} />)}
+                {transcript.map((turn) => <Message key={turn.id} turn={turn} guide={Boolean(turn.answer?.uiActions.length) || turn.id === activeGuide?.turnId} streaming={turn.id === streamingTurnId} pendingLabel={turn.id === streamingTurnId ? pendingLabel : null} thinkingSeconds={turn.id === streamingTurnId && isThinking ? thinkingSeconds : null} onOpenReference={(href) => openCopilot(href, "史料关联事件")} onOpenGuide={openGuide} />)}
               </ol>
-              {activeGuideTargets && !copilot ? <aside className={styles.guideRail} aria-label="史引联动区"><div className={styles.guideSeal} aria-hidden="true">引</div><span className={styles.guideLabel}>史引 · 副驾驶</span><strong>联动已就绪</strong><p>史令为您查阅史料，史引为您推演脉络。</p><div className={styles.guideRailActions}><GuideActionButtons compact targets={activeGuideTargets.targets} onOpen={(target) => openGuide(activeGuideTargets.targets, target.surface)} /></div></aside> : null}
+              {activeGuideTargets && !copilot && !isMobileViewport ? <aside className={styles.guideRail} aria-label="史引联动区"><div className={styles.guideSeal} aria-hidden="true">引</div><span className={styles.guideLabel}>史引 · 副驾驶</span><strong>联动已就绪</strong><p>史令为您查阅史料，史引为您推演脉络。</p><div className={styles.guideRailActions}><GuideActionButtons compact targets={activeGuideTargets.targets} onOpen={(target) => openGuide(activeGuideTargets.targets, target.surface)} /></div></aside> : null}
             </div>
 
-            <div className={styles.composerDock}>
-              {/* V1.0.5.2：模型切换窗口位于输入框左上角（输入框外部左侧区域）。 */}
+            <div className={styles.composerDock} ref={composerDockRef}>
+              {/*
+                V1.0.8.1 移动端输入区：模型切换（手机上只显示图标）/ 深度思考 / 新建对话
+                统一收到输入框上方一行，输入框与发送按钮独占一行，输入框自适应撑满剩余宽度。
+              */}
               <div className={styles.composerTop}>
                 <ModelSwitcher
                   models={models}
@@ -644,16 +794,22 @@ function AskWorkspace() {
                       : "直接生成最终答案 · 速度快"}
                   </span>
                 </div>
+                <button type="button" className={styles.composerNewButton} title="新建对话" aria-label="新建对话" disabled={isAsking} onClick={() => void newConversation()}>
+                  <span aria-hidden="true">＋</span>
+                </button>
               </div>
               <form className={styles.composer} onSubmit={submit}>
                 <label className={styles.srOnly} htmlFor="ask-composer">输入问题</label>
-                <textarea id="ask-composer" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="输入一个历史问题，例如：赤壁之战发生在哪一年" rows={1} disabled={isAsking} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-                <div className={styles.composerActions}>
-                  <button type="button" className={styles.composerIconButton} title="新建对话" aria-label="新建对话" disabled={isAsking} onClick={() => void newConversation()}>
-                    <span aria-hidden="true">＋</span>
-                  </button>
-                  <button type="submit" disabled={isAsking || !draft.trim()} aria-label="发送问题"><span>{isAsking ? "检索中" : "发送"}</span><b aria-hidden="true">↗</b></button>
-                </div>
+                <textarea
+                  id="ask-composer"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder={isMobileViewport ? "输入一个历史问题…" : "输入一个历史问题，例如：赤壁之战发生在哪一年"}
+                  rows={1}
+                  disabled={isAsking}
+                  onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
+                />
+                <button type="submit" className={styles.composerSend} disabled={isAsking || !draft.trim()} aria-label="发送问题"><span>{isAsking ? "检索中" : "发送"}</span><b aria-hidden="true">↗</b></button>
               </form>
               <p className={styles.composerHint}>
                 Enter 发送 · Shift + Enter 换行 ·{" "}
@@ -668,7 +824,7 @@ function AskWorkspace() {
             <CopilotPanel
               state={copilot}
               onSwitch={(surface) => setCopilot((previous) => (previous ? { ...previous, active: surface } : previous))}
-              onClose={() => setCopilot(null)}
+              onClose={closeCopilot}
             />
           ) : null}
         </div>

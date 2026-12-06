@@ -249,56 +249,33 @@ button.citation { width: 100%; cursor: pointer; }
   .appFrame.sidebarCollapsed .shell:not(.copilotMode) { width: 100%; }
   /* 中等宽度：史引分屏退化为自适应对半开，避免两侧都过窄。 */
   .copilotPanel { flex-basis: 50%; width: 50%; min-width: 340px; }
+  /* V1.0.8.1：窄视口下「史」字印章抬到输入区上方（见 globals.css），
+     底部预留同样的安全区，保证最新气泡不会被印章压住。 */
+  .transcript { padding-bottom: 78px; }
 }
 @media (max-width: 900px) {
   .copilotPanel { flex-basis: 50%; width: 50%; min-width: 320px; }
-  .copilotHeader { flex-wrap: wrap; }
-  .copilotActions { flex-basis: 100%; justify-content: flex-start; }
   .sidebarToggle span:last-child { display: none; }
   .sidebarToggle { padding: 6px 8px; border-radius: 10px; }
 }
-@media (max-width: 720px) {
-  .page { padding: 0 14px; }
-  .topbar { flex-basis: 46px; }
-  .brand small { display: none; }
-  .nav { gap: 10px; }
-  .nav a { display: none; }
-  .nav a:last-child { display: inline; }
-  .suggestionBar { gap: 7px; padding: 8px 0 2px; }
-  .suggestionChip { gap: 6px; padding: 6px 9px 6px 7px; font-size: 10px; }
-  .suggestionMark { display: none; }
-  .suggestionChip b { display: none; }
-  .transcript { gap: 16px; padding: 18px 14px 22px; }
-  .userTurn, .agentTurn { max-width: 94%; padding: 14px 15px; }
-  .messageText { font-size: 14.5px; }
-  .guideRail { flex-basis: auto; padding: 18px 14px; border-top: 1px solid #eee4d9; border-left: 0; }
-  .guideRail p { margin-bottom: 10px; font-size: 10px; }
-  .chatHeader { padding: 7px 16px 6px; }
-  .syncNote { display: none; }
-  .composerDock { padding: 10px 14px 12px; }
-  .pending { margin-right: 0; margin-left: 0; }
-  .copilotHeader { padding: 12px 14px; }
-  .copilotHeader h2 { font-size: 17px; }
-  .copilotExternal { font-size: 10px; padding: 6px 8px; }
-  .shell.copilotMode .workspaceLayout { flex-direction: column; }
-  .shell.copilotMode .chatCard { display: none; }
-  /* 窄屏：史引面板铺满视口（浮层固定定位），对话卡片让位。 */
-  .copilotPanel { position: fixed; top: 60px; right: 8px; bottom: 8px; left: 8px; flex: none; width: auto; max-width: none; min-width: 0; z-index: 40; border-radius: 14px; }
-  .copilotFrameWrap { height: auto; }
-  .composerTopNote { display: none; }
-  .composer .composerIconButton { width: 32px; height: 32px; }
-}
-@media (prefers-reduced-motion: reduce) { .shell, .userTurn, .agentTurn, .copilotPanel, .sidebarBackdrop { animation: none; transition: none; } }
+
 /* V1.0.5.2 UI 呼吸感补丁：模型切换下拉框贴住输入框正上方左侧，圆角胶囊 + 轻边框，
    弱化「工具条」存在感；说明文字降为辅助级灰。 */
 .composerTop { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; padding: 0 2px; }
-.composerTopNote { min-width: 0; overflow: hidden; color: #a8988b; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-.composerActions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
-.composer .composerIconButton { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; gap: 0; border: 1px solid #e2d6c8; border-radius: 9px; padding: 0; background: #fffdf8; color: #7b685c; font: inherit; font-size: 14px; line-height: 1; cursor: pointer; transition: border-color 160ms ease, background 160ms ease, color 160ms ease; }
-.composer .composerIconButton:hover:not(:disabled) { border-color: #c99c91; background: #fff6f2; color: #8b0000; }
-.composer .composerIconButton:disabled { cursor: not-allowed; opacity: .45; }
-.composer .composerIconButton:focus-visible { outline: 2px solid #8b0000; outline-offset: 2px; }
-@media (max-width: 720px) { .composerTopNote { display: none; } .composer .composerIconButton { width: 32px; height: 32px; } }
+.composerTopNote { min-width: 0; flex: 1 1 auto; overflow: hidden; color: #a8988b; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+/* V1.0.8.1：新建对话按钮从输入框内移到工具行右侧（移动端输入框因此可以撑满整行）。 */
+.composerNewButton { display: inline-flex; width: 30px; height: 30px; flex: 0 0 auto; align-items: center; justify-content: center; margin-left: auto; border: 1px solid #e2d6c8; border-radius: 9px; padding: 0; background: #fffdf8; color: #7b685c; font: inherit; font-size: 14px; line-height: 1; cursor: pointer; transition: border-color 160ms ease, background 160ms ease, color 160ms ease; }
+.composerNewButton:hover:not(:disabled) { border-color: #c99c91; background: #fff6f2; color: #8b0000; }
+.composerNewButton:disabled { cursor: not-allowed; opacity: .45; }
+.composerNewButton:focus-visible { outline: 2px solid #8b0000; outline-offset: 2px; }
+.composerSend { flex: 0 0 auto; }
+
+/* V1.0.8.1 底部抽屉的遮罩 / 拖拽把手 / 关闭文案：桌面端全部不显示，
+   仅在 ≤768px 的媒体查询里改为显示（媒体查询必须在本段之后声明才能覆盖）。 */
+.copilotBackdrop { display: none; }
+.copilotHandle { display: none; }
+.closeCopilotText { display: none; }
+/* 移动端底部抽屉：遮罩 + 顶部圆角的纸张面板（媒体查询见下方 ≤768px 段）。 */
 
 /* V1.0.6.2 深度思考开关（替换原「逐字回答」）：输入区胶囊 + 直答输出光标。
    默认关闭 = 快速直答；开启 = 请求 enable_thinking=true，思考过程只在服务端过滤、不上屏。 */
@@ -315,3 +292,201 @@ button.citation { width: 100%; cursor: pointer; }
 @keyframes streamPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.7); opacity: .45; } }
 @keyframes streamCaretBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .streamCaret, .thinkingToggleButton[data-active="true"] .thinkingToggleDot { animation: none; } }
+
+/* ==========================================================================
+   V1.0.8.1 思考计时器（等待首个正文 token）
+   --------------------------------------------------------------------------
+   最新 AI 气泡位置：三点跳动动画 + 灰色小字「史令正在查阅史料 (已思考 X 秒)…」。
+   收到正文 / 报错 / 结束后由 AgentContext 立刻隐藏，并渲染正式回答。
+   ========================================================================== */
+.thinkingIndicator {
+  display: flex;
+  min-height: 22px;
+  align-items: center;
+  gap: 9px;
+  margin-top: 4px;
+  color: #95887c;
+  font-size: 11.5px;
+  letter-spacing: .02em;
+}
+.thinkingDots {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+.thinkingDots i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b98b7d;
+  animation: thinkingDot 1.2s ease-in-out infinite;
+}
+.thinkingDots i:nth-child(2) { animation-delay: .18s; }
+.thinkingDots i:nth-child(3) { animation-delay: .36s; }
+.thinkingText {
+  min-width: 0;
+  overflow: hidden;
+  color: #95887c;
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes thinkingDot {
+  0%, 80%, 100% { transform: translateY(0); opacity: .35; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+@media (max-width: 768px) {
+  .thinkingText { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinkingDots i { animation: none; opacity: .7; }
+}
+
+
+/* ==========================================================================
+   V1.0.8.1 移动端适配补丁（≤768px）
+   --------------------------------------------------------------------------
+   1. 聊天与史引不再左右分栏：聊天列 100% 宽，史引副驾驶改为底部抽屉；
+   2. 输入区：模型 / 深度思考 / 新建对话收到输入框上方一行，输入框 + 发送独占一行；
+   3. 悬浮按钮：印章缩小并抬到输入区上方（globals.css 读取 CSS 变量定位）。
+   桌面端（>768px）保持 V1.0.6.3 的左对话 / 右史引分屏，不受本段影响。
+   ========================================================================== */
+@media (max-width: 768px) {
+  .page { padding: 0 12px; }
+  .shell { width: 100%; }
+  .topbar { flex-basis: 48px; gap: 8px; }
+  .brand { gap: 7px; }
+  .brand small { display: none; }
+  .brand strong { font-size: 14px; }
+  .nav { gap: 10px; }
+  .nav a { display: none; }
+  .nav a:last-child { display: inline; }
+
+  /* 推荐问题：横向滑动，保留完整问句，不再被压成「赤壁之战发生在哪…」。 */
+  .suggestionBar { gap: 7px; padding: 8px 0 2px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .suggestionBar::-webkit-scrollbar { display: none; }
+  .suggestionChip { flex: 0 0 auto; max-width: 76vw; gap: 6px; padding: 7px 11px; font-size: 11px; }
+  .suggestionMark { display: none; }
+  .suggestionText { overflow: visible; text-overflow: clip; }
+  .suggestionChip b { display: none; }
+
+  /* 单栏：工作区只剩聊天卡片一列；即使史引目标存在也不渲染右侧联动栏。 */
+  .workspaceLayout { flex-direction: column; gap: 0; }
+  .chatCard { flex: 1 1 auto; width: 100%; border-radius: 14px 14px 0 0; }
+  .chatHeader { padding: 6px 14px 5px; }
+  .chatHeader h2 { font-size: 15px; }
+  .workspaceKicker { display: none; }
+  .chatHeaderMeta, .syncNote { display: none; }
+  .conversationBody { flex-direction: column; }
+  /* 关键修复：史引联动栏在移动端隐藏——它曾是「左右两条细线」的元凶。
+     联动入口统一收在回答气泡底部的「查看人物图谱 / 查看时间轴」按钮里（点开即底部抽屉）。 */
+  .guideRail { display: none; }
+  .transcript { gap: 14px; padding: 14px 12px 66px; }
+  .userTurn, .agentTurn { max-width: 95%; padding: 12px 13px; }
+  .messageText { font-size: 14.5px; line-height: 1.75; }
+  .messageMeta { gap: 10px; }
+  .guideActions { gap: 7px; margin-top: 10px; padding-top: 9px; }
+  .guideAction { padding: 7px 12px; font-size: 11.5px; }
+
+  /* ---------------- 底部输入区 ---------------- */
+  .composerDock { padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .composerTop { flex-wrap: nowrap; gap: 7px; margin-bottom: 7px; padding: 0; }
+  .composerTopNote { display: none; }
+  .composerNewButton { margin-left: auto; }
+  .composer { gap: 8px; padding: 6px 6px 6px 12px; border-radius: 12px; }
+  .composer textarea { min-height: 22px; max-height: 96px; font-size: 14px; padding: 6px 0; }
+  .composer button, .composerSend { flex: 0 0 auto; padding: 9px 12px; font-size: 11.5px; }
+  /* 手机纵向空间宝贵：隐藏长帮助文案，把高度留给对话气泡。 */
+  .composerHint { display: none; }
+
+  /* ---------------- 史引副驾驶：底部抽屉（Bottom Sheet） ---------------- */
+  .shell.copilotMode .workspaceLayout { flex-direction: column; }
+  /* 抽屉打开时聊天卡片仍然保留在底下（被遮罩压暗），不再整块 display:none。 */
+  .copilotBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    border: 0;
+    padding: 0;
+    background: rgb(43 32 22 / 34%);
+    backdrop-filter: blur(2px);
+    cursor: pointer;
+    animation: backdropIn 180ms ease-out both;
+  }
+  .copilotPanel {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    flex: none;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: 88dvh;
+    height: 88svh;
+    max-height: calc(100dvh - 8px);
+    border-radius: 18px 18px 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -18px 48px rgb(60 38 24 / 24%);
+    translate: 0 var(--copilot-drag-y, 0px);
+    transition: translate 200ms ease;
+    animation: sheetUp 280ms cubic-bezier(.2, .8, .2, 1) both;
+  }
+  .copilotPanel[data-dragging="true"] { transition: none; animation: none; }
+  .copilotHeader {
+    position: relative;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 20px 14px 10px;
+    border-radius: 18px 18px 0 0;
+    touch-action: pan-y;
+  }
+  /* 拖拽把手：暗示「可下滑收起」。 */
+  .copilotHandle {
+    display: block;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 44px;
+    height: 4px;
+    border-radius: 999px;
+    background: #d9c9bb;
+    transform: translateX(-50%);
+  }
+  .copilotTitle { order: 1; flex: 1 1 auto; min-width: 0; }
+  .copilotKicker { font-size: 8px; letter-spacing: .12em; }
+  .copilotHeader h2 { font-size: 16px; }
+  /* 明显的关闭按钮：右上角「× 关闭」大按钮（V1.0.8.1 验收要求）。 */
+  .closeCopilot {
+    order: 2;
+    display: inline-flex;
+    min-width: 62px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 10px;
+    padding: 0 10px;
+    font-size: 17px;
+  }
+  .closeCopilotText { display: inline; font-size: 11px; letter-spacing: .06em; }
+  .copilotActions { order: 3; flex: 0 0 100%; flex-wrap: nowrap; justify-content: flex-start; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .copilotActions::-webkit-scrollbar { display: none; }
+  .copilotViewTab { padding: 6px 11px; font-size: 11px; }
+  .copilotExternal { flex: 0 0 auto; padding: 7px 10px; font-size: 10.5px; }
+  .copilotFrameWrap { height: auto; min-height: 0; flex: 1 1 auto; padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
+@media (max-width: 480px) {
+  .copilotPanel { height: 90dvh; height: 90svh; }
+}
+
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .shell, .userTurn, .agentTurn, .copilotPanel, .sidebarBackdrop { animation: none; transition: none; } }
